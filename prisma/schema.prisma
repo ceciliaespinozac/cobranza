@@ -1,0 +1,115 @@
+// prisma/schema.prisma
+// Reemplaza TODO el contenido de tu archivo prisma/schema.prisma con esto
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Mapeo de campos FileMaker
+model MapeoCampo {
+  id            Int      @id @default(autoincrement())
+  layoutNombre  String
+  campoFM       String
+  campoInterno  String
+  descripcion   String?
+  createdAt     DateTime @default(now())
+}
+
+// Instrucciones de codificación por procedencia
+model InstruccionProcedencia {
+  id            Int      @id @default(autoincrement())
+  procedencia   String   @unique
+  instruccion   String
+  activa        Boolean  @default(true)
+  createdAt     DateTime @default(now())
+}
+
+// Experimentos de codificación automática
+model Experimento {
+  id          Int        @id @default(autoincrement())
+  nombre      String
+  descripcion String?
+  activo      Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+  resultados  Resultado[]
+}
+
+// Resultados de codificación automática (experimentos)
+model Resultado {
+  id                 Int         @id @default(autoincrement())
+  informeNumero      String
+  procedencia        String?
+  codigosSugeridos   String?
+  codigosHistoricos  String?
+  coincidencia       Float?
+  razonamiento       String?
+  experimento        Experimento @relation(fields: [experimentoId], references: [id])
+  experimentoId      Int
+  createdAt          DateTime    @default(now())
+}
+
+// =====================================================
+// NUEVOS MODELOS PARA SISTEMA DE ENTRENAMIENTO
+// =====================================================
+
+// Datos de entrenamiento extraídos de FileMaker
+model DatoEntrenamiento {
+  id                Int      @id @default(autoincrement())
+  informeNumero     String   @unique
+  procedencia       String
+  tipoMuestra       String?
+  subtipo           String?
+  numeroMuestras    Int?
+  antecedentes      String?
+  codigosHistoricos String?  // Ej: "(0801005 + 0801008) x 2"
+  periodo           String   // "entrenamiento" | "control"
+  mes               String   // "2026-02", "2026-03", "2026-04"
+  codigosFetched    Boolean  @default(false)
+  createdAt         DateTime @default(now())
+}
+
+// Reglas generadas por Claude por procedencia
+model ReglaGenerada {
+  id          Int      @id @default(autoincrement())
+  procedencia String
+  reglas      String   // JSON con las reglas generadas
+  resumen     String?  // Descripción legible de las reglas
+  muestrasAnalizadas Int @default(0)
+  version     Int      @default(1)
+  activa      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
+
+// Resultados de prueba con datos de control (Abril)
+model ResultadoPrueba {
+  id                 Int      @id @default(autoincrement())
+  informeNumero      String
+  procedencia        String
+  tipoMuestra        String?
+  numeroMuestras     Int?
+  antecedentes       String?
+  codigosSugeridos   String?  // Lo que sugirió el sistema
+  codigosHistoricos  String?  // Lo que hay en FileMaker
+  coincidencia       Float?   // % de coincidencia
+  confianza          Float?   // 0-1, qué tan seguro está el sistema
+  requiereRevision   Boolean  @default(false)
+  motivoRevision     String?  // Por qué se marcó para revisión
+  razonamiento       String?  // Razonamiento del sistema
+  createdAt          DateTime @default(now())
+}
+
+// Estado del proceso de extracción (para poder pausar/continuar)
+model EstadoExtraccion {
+  id              Int      @id @default(autoincrement())
+  mes             String   @unique  // "2026-02", "2026-03", "2026-04"
+  totalRegistros  Int      @default(0)
+  registrosExtraidos Int   @default(0)
+  codigosFetched  Int      @default(0)
+  completado      Boolean  @default(false)
+  updatedAt       DateTime @updatedAt
+}
